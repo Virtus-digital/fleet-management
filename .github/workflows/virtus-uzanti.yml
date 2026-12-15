@@ -1,6 +1,6 @@
 # Virtus: filo uzantisinin imajini derleyip GHCR'a iter (ayrinti VIRTUS.md).
-# Upstream'in ci_cd.yml'i bu fork'ta KAPALI (gh workflow disable) — o is
-# OpenRemote'un kendi dagitim ortamina gonderiyor.
+# Upstream'in ci_cd.yml'i bu fork'ta SILINDI (VIRTUS.md) — o is OpenRemote'un
+# kendi dagitim ortamina gonderiyor.
 name: virtus-uzanti
 
 on:
@@ -14,6 +14,7 @@ permissions:
   packages: write
   id-token: write
   attestations: write
+  artifact-metadata: write
 
 jobs:
   imaj:
@@ -80,4 +81,12 @@ jobs:
           push-to-registry: true
 
       - name: Ozet
-        run: echo "ghcr.io/virtus-digital/fleet-management-uzanti:${{ steps.surum.outputs.etiket }}@${{ steps.imaj.outputs.digest }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -euo pipefail
+          {
+            echo "ghcr.io/virtus-digital/fleet-management-uzanti:${{ steps.surum.outputs.etiket }}@${{ steps.imaj.outputs.digest }}"
+            echo
+            echo '```'
+            (cd ctx && sha256sum extensions/* fleet/*)
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

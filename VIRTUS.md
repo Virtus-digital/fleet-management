@@ -13,8 +13,10 @@ bağlamak.
 | `manager/.../TeltonikaConfigurationFactory.java` | İlk açılışta oluşturulan model yapılandırması **FMC150** (upstream FMC003) | Cihazlarımız FMC150. Parametre listesi aynı (`deployment/manager/fleet/FMC003.json`, Teltonika'nın FMB/FMC ortak AVL ID listesi). |
 | `virtus/Dockerfile`, `.github/workflows/virtus-uzanti.yml` | Uzantı imajı | Manager imajı değişmiyor; bu imaj yalnız jar'ları ve parametre listesini taşıyor. |
 
-Upstream'in `ci_cd.yml`'i bu fork'ta **kapalı** (`gh workflow disable ci_cd.yml`):
-OpenRemote'un kendi dağıtım ortamına gönderiyor.
+Upstream'in `.github/workflows/ci_cd.yml`'i bu dalda **silindi**: OpenRemote'un kendi
+dağıtım ortamına gönderiyor. `gh workflow disable` ile kapatılamadı — iş fork'ta hiç
+kayıtlı değildi (main'e push olmadı), kayıt ancak main'e push ya da PR'la olurdu ve o
+an koşardı. Silmek, bu daldan açılacak bir PR'da da koşmamasını sağlıyor.
 
 ## İmaj
 
