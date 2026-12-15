@@ -77,16 +77,16 @@ public class TeltonikaConfigurationFactory {
 	private static void initializeConfigurationAssets(String fileLocation, AssetStorageService assetStorageService) {
 		// Create initial configuration
 		TeltonikaConfigurationAsset rootConfig = new TeltonikaConfigurationAsset("Teltonika Device Configuration");
-		TeltonikaModelConfigurationAsset fmc003 = new TeltonikaModelConfigurationAsset("FMC003");
+		TeltonikaModelConfigurationAsset fmc003 = new TeltonikaModelConfigurationAsset("FMC150");
 
 		rootConfig.setEnabled(true);
 		rootConfig.setCheckForImei(false);
-		rootConfig.setDefaultModelNumber("FMC003");
+		rootConfig.setDefaultModelNumber("FMC150");
 		rootConfig.setCommandTopic("sendToDevice");
 		rootConfig.setResponseTopic("response");
 		rootConfig.setStorePayloads(false);
 
-		fmc003.setModelNumber("FMC003");
+		fmc003.setModelNumber("FMC150");
 		ObjectMapper mapper = new ObjectMapper();
 		try {
 			TeltonikaParameter[] params = mapper.readValue(fileLocation, TeltonikaParameter[].class);

@@ -1,0 +1,83 @@
+# Virtus: filo uzantisinin imajini derleyip GHCR'a iter (ayrinti VIRTUS.md).
+# Upstream'in ci_cd.yml'i bu fork'ta KAPALI (gh workflow disable) — o is
+# OpenRemote'un kendi dagitim ortamina gonderiyor.
+name: virtus-uzanti
+
+on:
+  push:
+    branches: [main, "virtus/**"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+
+jobs:
+  imaj:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Uzantiyi derle (yalniz model, agent, manager)
+        run: ./gradlew --no-daemon -q :model:jar :agent:jar :manager:jar
+
+      - name: Imaj icerigini topla
+        run: |
+          set -euo pipefail
+          mkdir -p ctx/extensions ctx/fleet
+          cp model/build/libs/*.jar agent/build/libs/*.jar manager/build/libs/*.jar ctx/extensions/
+          cp deployment/manager/fleet/FMC003.json ctx/fleet/
+          cp virtus/Dockerfile ctx/
+          # Isleyici servis kaydi jar'da olmali: yoksa manager uzantiyi yukler
+          # ama Teltonika konularini hic dinlemez (sessiz).
+          unzip -p ctx/extensions/fleet-management-manager-*.jar \
+            META-INF/services/org.openremote.manager.mqtt.MQTTHandler | grep -qx 'telematics.teltonika.TeltonikaMQTTHandler'
+          ls -l ctx/extensions ctx/fleet
+          grep '^openremoteVersion' gradle.properties
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - id: surum
+        run: |
+          set -euo pipefail
+          or=$(sed -n 's/^openremoteVersion = //p' gradle.properties)
+          echo "etiket=or${or}-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - id: imaj
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ctx
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ghcr.io/virtus-digital/fleet-management-uzanti:${{ steps.surum.outputs.etiket }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=AGPL-3.0
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/virtus-digital/fleet-management-uzanti
+          subject-digest: ${{ steps.imaj.outputs.digest }}
+          push-to-registry: true
+
+      - name: Ozet
+        run: echo "ghcr.io/virtus-digital/fleet-management-uzanti:${{ steps.surum.outputs.etiket }}@${{ steps.imaj.outputs.digest }}" | tee -a "$GITHUB_STEP_SUMMARY"
