@@ -30,6 +30,37 @@ an koşardı. Silmek, bu daldan açılacak bir PR'da da koşmamasını sağlıyo
 Manager Deployment'ı bir başlangıç konteyneriyle bunları
 `/deployment/manager/extensions` ve `/deployment/manager/fleet`'e kopyalıyor.
 
+Paket **private**; kümede paylaşılan `ghcr-pull` kimliğiyle çekiliyor (paket bu
+repoya bağlı, erişim repodan devralınıyor).
+
+### Kullanılan imaj
+
+| Etiket | Digest | Commit | Koşu |
+|---|---|---|---|
+| `or1.34.1-fbf7d5b195d1` | `sha256:858ae3b1373960bebaf1c12c8fd05b67ba09cf3bf05568b28a2ad487fd65b186` | `fbf7d5b195d112d37a648614016acf113ac7cc3a` | `49504169830` |
+
+İçindeki dosyalar (workflow özetinden; imajdan okunan değerlerle birebir,
+2026-12-15'te ölçüldü):
+
+```
+c4860a15791c1958886d8f72cf1e00585d0a25893d59103e83bd7a130b701e3c  extensions/fleet-management-agent-1.0-SNAPSHOT.jar
+a8a643cacebf644fa5ee05c81a5730e7c31cb2b34f8eb5a533b4481076c344bc  extensions/fleet-management-manager-1.0-SNAPSHOT.jar
+4e1e2921e108681711c136ea2f90f89164abb25bcd32820c269a600855da8201  extensions/fleet-management-model-1.0-SNAPSHOT.jar
+9dab38aa38f0696a2dbfa085997ca3290ec231b27a1d70b42c98f21760623069  fleet/FMC003.json
+```
+
+Kaynağı doğrulamak (build provenance):
+
+```bash
+gh attestation verify oci://ghcr.io/virtus-digital/fleet-management-uzanti@sha256:858ae3b1373960bebaf1c12c8fd05b67ba09cf3bf05568b28a2ad487fd65b186 \
+  -R Virtus-digital/fleet-management
+```
+
+Kullanıldığı yer: `Virtus-digital/deploy` → `platform-fra/openremote/manifests/deployment-manager.yaml`
+(`filo-uzanti`), yordam aynı dizinde `ETKINLESTIRME.md` adım 10.
+
+Bu dosyada yalnız `.md` değişince imaj yeniden derlenmiyor (workflow `paths-ignore`).
+
 ## OpenRemote sürümü yükseltilirken
 
 `gradle.properties`'teki `openremoteVersion` manager imajıyla **aynı** olmalı. İkisi
