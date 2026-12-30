@@ -11,6 +11,9 @@ bağlamak.
 |---|---|---|
 | `gradle.properties` | `openremoteVersion` 1.30.0 → **1.34.1** | Kümedeki manager 1.34.1; uzantı aynı sürüme karşı derlenmeli. |
 | `manager/.../TeltonikaConfigurationFactory.java` | İlk açılışta oluşturulan model yapılandırması **FMC150** (upstream FMC003) | Cihazlarımız FMC150. Parametre listesi aynı (`deployment/manager/fleet/FMC003.json`, Teltonika'nın FMB/FMC ortak AVL ID listesi). |
+| `manager/.../TeltonikaMQTTHandler.java` | Cihaz yalnız **kendi IMEI'sinin** konularını kullanabiliyor: `data`'ya yazar, `commands`'ı dinler. `commands`'a yalnız sunucu yazar. | Konudaki IMEI bağlantının MQTT istemci kimliğiyle (cihazın IMEI'si) karşılaştırılıyor. Kimliği doğrulamak öndeki TLS katmanının işi. |
+| `manager/.../TeltonikaConfiguration.java`, `TeltonikaMQTTHandler.java` | Yalnız **listedeki IMEI'ler** konularını kullanabiliyor. Liste, `master` realm'ındaki "Teltonika Device Configuration" varlığının `deviceIMEIWhitelist` alanı. | Cihaz ekleme ve çıkarma OpenRemote ekranından yapılsın. Upstream'de alan var ama hiç kontrol edilmiyor. **Alan yoksa ya da boşsa hiçbir cihaz geçemez.** Değişiklik en geç 1 dakikada geçerli olur. |
+| `test/.../TeltonikaTopicAccessTest.groovy`, `.github/workflows/virtus-test.yml` | Bu iki sınırın testi, her PR'da | Servis gerektirmiyor. `TeltonikaMQTTProtocolTest` PostgreSQL ve Keycloak istiyor, burada koşmuyor. |
 | `virtus/Dockerfile`, `.github/workflows/virtus-uzanti.yml` | Uzantı imajı | Manager imajı değişmiyor; bu imaj yalnız jar'ları ve parametre listesini taşıyor. |
 
 Upstream'in `.github/workflows/ci_cd.yml`'i bu dalda **silindi**: OpenRemote'un kendi

@@ -15,6 +15,8 @@ import org.openremote.manager.mqtt.MQTTBrokerService
 import org.openremote.model.custom.AssetStateDuration
 import org.openremote.model.custom.CustomValueTypes
 import org.openremote.model.query.AssetQuery
+import org.openremote.model.teltonika.TeltonikaConfigurationAsset
+import telematics.teltonika.TeltonikaConfiguration
 import telematics.teltonika.TeltonikaMQTTHandler
 import org.openremote.manager.setup.SetupService
 import org.openremote.manager.setup.custom.CustomKeycloakSetup
@@ -59,7 +61,7 @@ class TeltonikaMQTTProtocolTest extends Specification implements ManagerContaine
     String TELTONIKA_DEVICE_SEND_COMMAND_ATTRIBUTE_NAME = "sendToDevice";
     String TELTONIKA_DEVICE_RECEIVE_COMMAND_ATTRIBUTE_NAME = "response";
     //Real IMEI: https://www.imei.info/?imei=358491098808487
-    def TELTONIKA_DEVICE_IMEI = "358491098808487";
+    static String TELTONIKA_DEVICE_IMEI = "358491098808487";
 
     Map<String, TeltonikaParameter> retrieveTeltonikaParams() {
         ObjectMapper mapper = new ObjectMapper();
@@ -86,12 +88,18 @@ class TeltonikaMQTTProtocolTest extends Specification implements ManagerContaine
         mqttHost = mqttBrokerService.host
         mqttPort = mqttBrokerService.port
 
-        mqttClientId = UniqueIdentifierGenerator.generateId()
+        // Teltonika devices use their IMEI as the client ID; the handler only accepts topics of that IMEI
+        mqttClientId = TELTONIKA_DEVICE_IMEI
         username = Constants.MASTER_REALM + ":" + keycloakTestSetup.serviceUser.username // realm and OAuth client id
         password = keycloakTestSetup.serviceUser.secret
 
         params = retrieveTeltonikaParams()
 
+        // Only listed devices may use their topics; the handler has already cached the configuration without a list
+        def configurationAsset = assetStorageService.find(
+            new AssetQuery().types(TeltonikaConfigurationAsset.class)) as TeltonikaConfigurationAsset
+        assetStorageService.merge(configurationAsset.setWhitelist([TELTONIKA_DEVICE_IMEI] as String[]))
+        TeltonikaConfiguration.setInstance(null)
 
         client = new MQTT_IOClient(mqttClientId, mqttHost, mqttPort, false, false,  null, null, null)
     }

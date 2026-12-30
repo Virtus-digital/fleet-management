@@ -81,6 +81,7 @@ public class TeltonikaConfigurationFactory {
 
 		rootConfig.setEnabled(true);
 		rootConfig.setCheckForImei(false);
+		rootConfig.setWhitelist(new String[0]);
 		rootConfig.setDefaultModelNumber("FMC150");
 		rootConfig.setCommandTopic("sendToDevice");
 		rootConfig.setResponseTopic("response");

@@ -9,6 +9,7 @@ import org.openremote.model.query.filter.RealmPredicate;
 import org.openremote.model.teltonika.TeltonikaConfigurationAsset;
 import org.openremote.model.teltonika.TeltonikaModelConfigurationAsset;
 
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -146,6 +147,17 @@ public class TeltonikaConfiguration {
 
     public boolean getCheckForImei() {
         return masterAsset.getAttribute(TeltonikaConfigurationAsset.CHECK_FOR_IMEI).get().getValue().get();
+    }
+
+    /**
+     * Whether the device may use its topics, i.e. its IMEI is in the {@code deviceIMEIWhitelist} attribute of the master
+     * configuration asset. A missing or empty list allows no device, so clearing it by mistake cannot open the system.
+     */
+    public boolean isDeviceAllowed(String imei) {
+        String[] allowed = masterAsset.getAttribute(TeltonikaConfigurationAsset.WHITELIST)
+                .flatMap(Attribute::getValue)
+                .orElse(new String[0]);
+        return imei != null && Arrays.stream(allowed).anyMatch(entry -> entry != null && imei.equals(entry.trim()));
     }
 
     public String getDefaultModelNumber() {
