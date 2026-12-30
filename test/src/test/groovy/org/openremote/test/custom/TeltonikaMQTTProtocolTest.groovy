@@ -15,6 +15,8 @@ import org.openremote.manager.mqtt.MQTTBrokerService
 import org.openremote.model.custom.AssetStateDuration
 import org.openremote.model.custom.CustomValueTypes
 import org.openremote.model.query.AssetQuery
+import org.openremote.model.teltonika.TeltonikaConfigurationAsset
+import telematics.teltonika.TeltonikaConfiguration
 import telematics.teltonika.TeltonikaMQTTHandler
 import org.openremote.manager.setup.SetupService
 import org.openremote.manager.setup.custom.CustomKeycloakSetup
@@ -93,6 +95,11 @@ class TeltonikaMQTTProtocolTest extends Specification implements ManagerContaine
 
         params = retrieveTeltonikaParams()
 
+        // Only listed devices may use their topics; the handler has already cached the configuration without a list
+        def configurationAsset = assetStorageService.find(
+            new AssetQuery().types(TeltonikaConfigurationAsset.class)) as TeltonikaConfigurationAsset
+        assetStorageService.merge(configurationAsset.setWhitelist([TELTONIKA_DEVICE_IMEI] as String[]))
+        TeltonikaConfiguration.setInstance(null)
 
         client = new MQTT_IOClient(mqttClientId, mqttHost, mqttPort, false, false,  null, null, null)
     }

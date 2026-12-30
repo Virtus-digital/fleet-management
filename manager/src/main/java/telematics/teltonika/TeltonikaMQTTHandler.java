@@ -306,7 +306,8 @@ public class TeltonikaMQTTHandler extends MQTTHandler {
      * Checks if the Subscribing client should be allowed to subscribe to the topic that is handled by this Handler.
      * For Teltonika device endpoints, we need the fourth token (Index 3) to be a valid IMEI number.
      * We do that by checking using IMEIValidator. If IMEI checking is false, then skip the check.
-     * A device may only subscribe to the topics of its own IMEI, see {@link #isOwnTopic}.
+     * A device may only subscribe to the topics of its own IMEI, see {@link #isOwnTopic}, and only if that IMEI is on
+     * the list of allowed devices, see {@link #isListedDevice}.
      */
     // To be removed when auto-provisioning works
     @Override
@@ -323,6 +324,7 @@ public class TeltonikaMQTTHandler extends MQTTHandler {
             return false;
         }
         return isOwnTopic(connection, topic) &&
+            isListedDevice(topic) &&
             Objects.equals(topic.getTokens()[2], TELTONIKA_DEVICE_TOKEN) &&
             (getConfig().getCheckForImei() ? IMEIValidator.isValidIMEI(imeiValue) : true) &&
             (
@@ -346,13 +348,15 @@ public class TeltonikaMQTTHandler extends MQTTHandler {
      * A device may only publish to the {@value TELTONIKA_DEVICE_RECEIVE_TOPIC} topic of its own IMEI; both its records
      * and its command responses arrive there. The {@value TELTONIKA_DEVICE_SEND_TOPIC} topic is written by this handler
      * only (internal session, which is not subject to this check), so no client can send a command to a device.
+     * The IMEI must be on the list of allowed devices, see {@link #isListedDevice}.
      */
     @Override
     public boolean canPublish(RemotingConnection connection, AuthContext authContext, Topic topic) {
         boolean allowed = topic.getTokens().length == 5 &&
             Objects.equals(topic.getTokens()[2], TELTONIKA_DEVICE_TOKEN) &&
             Objects.equals(topic.getTokens()[4], TELTONIKA_DEVICE_RECEIVE_TOPIC) &&
-            isOwnTopic(connection, topic);
+            isOwnTopic(connection, topic) &&
+            isListedDevice(topic);
         if (!allowed) {
             getLogger().warning("Cannot publish to this topic, topic=" + topic + ", " + MQTTBrokerService.connectionToString(connection));
             return false;
@@ -369,6 +373,18 @@ public class TeltonikaMQTTHandler extends MQTTHandler {
     private static boolean isOwnTopic(RemotingConnection connection, Topic topic) {
         String imei = topicTokenIndexToString(topic, 3);
         return imei != null && connection != null && imei.equals(connection.getClientID());
+    }
+
+    /**
+     * The list is an attribute of the Teltonika configuration asset, so devices are added and removed in the manager UI.
+     * It is read again when the configuration is older than a minute, and every message is checked, so a removed device
+     * is cut off within that time even if it stays connected.
+     */
+    private boolean isListedDevice(Topic topic) {
+        String imei = topicTokenIndexToString(topic, 3);
+        if (getConfig().isDeviceAllowed(imei)) return true;
+        getLogger().warning("Device " + imei + " is not in the deviceIMEIWhitelist of the Teltonika configuration asset");
+        return false;
     }
 
     public void onSubscribe(RemotingConnection connection, Topic topic) {
