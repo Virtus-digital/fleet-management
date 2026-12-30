@@ -59,7 +59,7 @@ class TeltonikaMQTTProtocolTest extends Specification implements ManagerContaine
     String TELTONIKA_DEVICE_SEND_COMMAND_ATTRIBUTE_NAME = "sendToDevice";
     String TELTONIKA_DEVICE_RECEIVE_COMMAND_ATTRIBUTE_NAME = "response";
     //Real IMEI: https://www.imei.info/?imei=358491098808487
-    def TELTONIKA_DEVICE_IMEI = "358491098808487";
+    static String TELTONIKA_DEVICE_IMEI = "358491098808487";
 
     Map<String, TeltonikaParameter> retrieveTeltonikaParams() {
         ObjectMapper mapper = new ObjectMapper();
@@ -86,7 +86,8 @@ class TeltonikaMQTTProtocolTest extends Specification implements ManagerContaine
         mqttHost = mqttBrokerService.host
         mqttPort = mqttBrokerService.port
 
-        mqttClientId = UniqueIdentifierGenerator.generateId()
+        // Teltonika devices use their IMEI as the client ID; the handler only accepts topics of that IMEI
+        mqttClientId = TELTONIKA_DEVICE_IMEI
         username = Constants.MASTER_REALM + ":" + keycloakTestSetup.serviceUser.username // realm and OAuth client id
         password = keycloakTestSetup.serviceUser.secret
 
