@@ -4,6 +4,7 @@ import org.apache.activemq.artemis.spi.core.protocol.RemotingConnection
 import org.openremote.model.protocol.mqtt.Topic
 import org.openremote.model.teltonika.TeltonikaConfigurationAsset
 import org.openremote.model.teltonika.TeltonikaModelConfigurationAsset
+import org.openremote.model.util.ValueUtil
 import spock.lang.Specification
 import spock.lang.Unroll
 import telematics.teltonika.TeltonikaConfiguration
@@ -18,6 +19,11 @@ class TeltonikaTopicAccessTest extends Specification {
     static final String OTHER = "490154203237518"
 
     def handler = new TeltonikaMQTTHandler()
+
+    def setupSpec() {
+        // Asset constructors need the asset model
+        ValueUtil.initialise(null)
+    }
 
     def setup() {
         def master = new TeltonikaConfigurationAsset("Test configuration").setCheckForImei(true)
